@@ -1,698 +1,147 @@
-import Lenis from "https://cdn.jsdelivr.net/npm/lenis@1.3.11/+esm";
-import { animate } from "https://cdn.jsdelivr.net/npm/motion@12.23.12/+esm";
+/* JUUNA — THE PERSONAL ARCHIVE */
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const MA=window.Motion&&window.Motion.animate;
+let snd=true,lenis=null,ctx=null;
+const h=(t,c,x,p)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(p)p.append(e);return e};
+const pop=e=>{if(MA&&!RM)try{MA(e,{scale:[1,.93,1]},{duration:.25})}catch(_){}};
+const B=(x,fn,p)=>{const b=h('button','btn',x,p);b.type='button';b.onclick=()=>{pop(b);fn(b)};return b};
+const toast=m=>{const t=h('div','toast',m,document.body);setTimeout(()=>t.remove(),2200)};
+const go=id=>{const t=$(id);if(!t)return;lenis?lenis.scrollTo(t):t.scrollIntoView({behavior:RM?'auto':'smooth'})};
+const tone=f=>{if(!snd)return toast('Sound sedang mati');try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),v=ctx.createGain(),t=ctx.currentTime;o.type='square';o.frequency.value=f;v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(v);v.connect(ctx.destination);o.start();o.stop(t+.26)}catch(_){}};
 
-/* =========================================
-   JUUNA® PERSONAL ARCHIVE
-   MAIN APPLICATION
-========================================= */
-
-const $ = (selector, parent = document) =>
-  parent.querySelector(selector);
-
-const $$ = (selector, parent = document) =>
-  [...parent.querySelectorAll(selector)];
-
-const prefersReducedMotion = window.matchMedia(
-  "(prefers-reduced-motion: reduce)"
-).matches;
-
-/* =========================================
-   CONTENT DATABASE
-========================================= */
-
-const chapters = [
-  {
-    title: "THE PERSON BEHIND THE NAME",
-    accent: "JUUNA.",
-    category: "IDENTITY",
-    description:
-      "Panca Arjuna Putra. Sebuah nama dengan banyak sisi. Di satu sisi ada kehidupan sebagai pelajar, di sisi lain ada dunia kreatif yang terus berkembang. JUUNA bukan sekadar nama internet, tetapi identitas yang dipakai untuk menampung berbagai ide dan eksperimen.",
-    visual: "JUUNA",
-    caption: "IDENTITY / PERSONAL",
-    game: "tap",
-    prompt: "Seberapa cepat refleks lu? Tekan target sebanyak mungkin dalam 10 detik."
-  },
-  {
-    title: "A STUDENT WITH DIFFERENT PERSPECTIVES",
-    accent: "SCHOOL.",
-    category: "EDUCATION",
-    description:
-      "Sekarang berada di kelas X Busana 3, SMK Negeri 2 Kota Cirebon. Dunia sekolah bukan hanya soal pelajaran. Ada kerja kelompok, kegiatan kelas, pengalaman organisasi, dan banyak cerita yang membentuk cara melihat sesuatu.",
-    visual: "X / 03",
-    caption: "SCHOOL LIFE",
-    game: "quiz",
-    prompt: "Seberapa jauh lu mengenal perjalanan pendidikan sendiri?"
-  },
-  {
-    title: "CREATING SOMETHING FROM NOTHING",
-    accent: "DESIGN.",
-    category: "CREATIVITY",
-    description:
-      "Menggambar, menyusun komposisi, memilih warna, dan mengatur detail. Ketertarikan pada desain berkembang dari rasa penasaran menjadi salah satu cara mengekspresikan ide. Bukan hanya membuat sesuatu terlihat bagus, tetapi membuatnya punya karakter.",
-    visual: "FORM",
-    caption: "VISUAL EXPERIMENT",
-    game: "slider",
-    prompt: "Atur intensitas eksperimen visual imajiner lu."
-  },
-  {
-    title: "THE WORLD OF MOTION GRAPHICS",
-    accent: "ALIGHT.",
-    category: "VIDEO EDITING",
-    description:
-      "Alight Motion menjadi salah satu ruang eksperimen utama. Mulai dari typography, shake, transisi, efek visual, sampai color correction. Proses editing bukan sekadar menambahkan efek sebanyak mungkin, melainkan mencari timing dan karakter visual yang tepat.",
-    visual: "MOTION",
-    caption: "FRAME BY FRAME",
-    game: "scramble",
-    prompt: "Susun huruf acak menjadi istilah yang berhubungan dengan editing."
-  },
-  {
-    title: "THE DIGITAL PLAYGROUND",
-    accent: "CODING.",
-    category: "DEVELOPMENT",
-    description:
-      "HTML, CSS, dan JavaScript membuka ruang baru. Dari website biodata, halaman kelas, cerita interaktif, hingga eksperimen database. Coding menjadi cara untuk mengubah ide yang tadinya hanya ada di kepala menjadi sesuatu yang benar-benar bisa digunakan.",
-    visual: "</>",
-    caption: "BUILD SOMETHING",
-    game: "memory",
-    prompt: "Temukan pasangan simbol digital yang sama."
-  },
-  {
-    title: "AN IDEA CALLED JUUMAO",
-    accent: "JUUMAO.",
-    category: "PERSONAL PROJECT",
-    description:
-      "JUUMAO adalah identitas kreatif untuk berbagai proyek digital. Ada website, eksperimen visual, ide aplikasi, dan konsep motion editor Android. Nama ini menjadi tempat berbagai eksperimen dikumpulkan dan dikembangkan.",
-    visual: "J+",
-    caption: "INDEPENDENT PROJECT",
-    game: "sequence",
-    prompt: "Ingat urutan simbol, kemudian ulangi dengan benar."
-  },
-  {
-    title: "THE ANDROID EXPERIMENTS",
-    accent: "ANDROID.",
-    category: "TECHNOLOGY",
-    description:
-      "Ketertarikan pada teknologi juga muncul dari kebiasaan mengeksplorasi Android. Antarmuka, animasi sistem, personalisasi, performa, dan pengalaman pengguna menjadi hal yang menarik untuk dipelajari.",
-    visual: "01:14",
-    caption: "SYSTEM EXPLORATION",
-    game: "color",
-    prompt: "Pilih warna yang paling cocok dengan identitas visual JUUNA."
-  },
-  {
-    title: "THE SOUND OF MY WORLD",
-    accent: "MUSIC.",
-    category: "MUSIC",
-    description:
-      "Musik menjadi bagian dari referensi kreatif. Rock, metal, hip-hop, emo rap, hingga musik elektronik dan breakbeat. Ada ketertarikan pada musik yang punya karakter kuat, atmosfer, dan emosi yang terasa.",
-    visual: "SOUND",
-    caption: "AUDIO FREQUENCY",
-    game: "choice",
-    prompt: "Pilih suasana musik yang paling cocok untuk sebuah proyek."
-  },
-  {
-    title: "BEHIND THE SOUND",
-    accent: "PRODUCTION.",
-    category: "MUSIC PRODUCTION",
-    description:
-      "Ketertarikan pada BandLab dan FL Studio Mobile membawa musik ke sisi lain: produksi. Piano, beat, remix, sound selection, dan eksperimen audio menjadi ruang belajar yang berbeda dari visual editing.",
-    visual: "♫",
-    caption: "MAKE SOME NOISE",
-    game: "counter",
-    prompt: "Buat pola beat sederhana menggunakan empat pad."
-  },
-  {
-    title: "AN ANIMATED ESCAPE",
-    accent: "ANIME.",
-    category: "ENTERTAINMENT",
-    description:
-      "Anime menjadi salah satu sumber hiburan sekaligus referensi visual. Naruto Shippuden dan The Apothecary Diaries termasuk cerita yang pernah diikuti. Ketertarikan juga mengarah pada fantasi, dunia sihir, karakter kuat, dan perkembangan cerita.",
-    visual: "STORY",
-    caption: "ANIMATION CULTURE",
-    game: "typing",
-    prompt: "Ketik kata yang muncul dengan tepat."
-  },
-  {
-    title: "THE ART OF PARTICIPATION",
-    accent: "EXPERIENCE.",
-    category: "ACTIVITIES",
-    description:
-      "Pengalaman tidak hanya datang dari layar. Pernah terlibat dalam kepanitiaan Mega Collab dan kegiatan bersama orang lain. Dari sini ada pengalaman tentang koordinasi, kerja sama, dan menyelesaikan sesuatu sebagai bagian dari tim.",
-    visual: "TEAM",
-    caption: "COLLABORATION",
-    game: "math",
-    prompt: "Selesaikan tantangan hitungan sederhana."
-  },
-  {
-    title: "SMALL WINS, REAL MEMORIES",
-    accent: "ACHIEVEMENTS.",
-    category: "MILESTONES",
-    description:
-      "Pernah meraih juara dua lomba menggambar dan juara tiga battle JJ. Pencapaian tersebut menjadi bagian dari perjalanan, bukan garis akhir. Masih ada banyak hal yang bisa dipelajari dan dikembangkan.",
-    visual: "02 / 03",
-    caption: "MILESTONES",
-    game: "reaction",
-    prompt: "Tunggu layar berubah menjadi oranye, lalu tekan tombol."
-  },
-  {
-    title: "A MIND FULL OF IDEAS",
-    accent: "THINKING.",
-    category: "PERSONALITY",
-    description:
-      "Suka mengeksplorasi banyak hal. Kadang satu ide berkembang menjadi website, lalu muncul ide aplikasi, kemudian berpindah ke desain atau musik. Rasa penasaran menjadi salah satu alasan mengapa proyek-proyek baru terus bermunculan.",
-    visual: "IDEA",
-    caption: "THOUGHT PROCESS",
-    game: "pattern",
-    prompt: "Temukan angka berikutnya dalam pola."
-  },
-  {
-    title: "THE WORK IN PROGRESS",
-    accent: "BUILDING.",
-    category: "FUTURE PROJECTS",
-    description:
-      "Masih ada banyak konsep yang ingin diwujudkan. Mengembangkan kemampuan desain, membuat aplikasi yang lebih matang, memperdalam coding, dan mempelajari produksi kreatif. Tidak semuanya harus selesai hari ini.",
-    visual: "WIP...",
-    caption: "UNDER CONSTRUCTION",
-    game: "vote",
-    prompt: "Pilih proyek yang ingin dikembangkan berikutnya."
-  },
-  {
-    title: "THINGS I HAVEN'T FIGURED OUT",
-    accent: "UNKNOWN.",
-    category: "REFLECTION",
-    description:
-      "Tidak semua hal sudah punya jawaban. Ada kemampuan yang masih perlu dilatih, proyek yang belum selesai, dan ide yang mungkin berubah. Bagian dari perjalanan adalah berani mencoba meskipun belum mengetahui hasil akhirnya.",
-    visual: "?",
-    caption: "ROOM FOR GROWTH",
-    game: "random",
-    prompt: "Ambil satu tantangan kreatif secara acak."
-  },
-  {
-    title: "TO BE CONTINUED",
-    accent: "NEXT.",
-    category: "THE FUTURE",
-    description:
-      "Ini hanyalah dokumentasi dari sebagian perjalanan. JUUNA masih berkembang. Dunia kreatif selalu punya sesuatu yang baru untuk dipelajari, dan cerita ini akan terus bertambah seiring waktu.",
-    visual: "∞",
-    caption: "THE NEXT CHAPTER",
-    game: "final",
-    prompt: "Tuliskan satu hal yang ingin lu wujudkan."
-  }
+/* [judul, teks, game] */
+const C=[
+['JUUNA','An archive of a mind that never stops creating.','intro'],
+['Identity','Panca Arjuna Putra, dipanggil Juuna. Lahir di Cirebon, 6 September 2010, berdomisili di Kecamatan Mundu, Cirebon.','id'],
+['The Person','Kreatif, suka bereksperimen, penasaran, dan senang membangun sesuatu dari ide sendiri.','person'],
+['School Life','SMK Negeri 2 Kota Cirebon, kelas X Busana 3, jurusan Busana.','school'],
+['Creative Mind','Desain, teknologi, editing, coding, musik, dan visual art berjalan berdampingan.','memory'],
+['Motion Graphics','Alight Motion: CC, typography, shake effect, motion graphic, dan editing anime. Timing, transisi, komposisi, detail animasi.','shake'],
+['Code & Logic','HTML, CSS, JavaScript, GitHub, Supabase, database, dan PWA. Suka membangun proyek dari nol.','quiz'],
+['JUUMAO','Identitas proyek kreatif pribadi, termasuk JUUMAO MOTION: konsep aplikasi editor video Android.','unlock'],
+['Design Language','Minimalis, modern, klasik, elegan. Hitam, putih, abu-abu, burnt orange, dan muted yellow. Tidak suka yang ramai atau generik.','palette'],
+['Sound & Music','BandLab dan FL Studio Mobile. Rock, metal, hip-hop, emo rap, DJ, breakbeat. Referensi: Avenged Sevenfold, XXXTentacion, Lil Peep, Slipknot, Korn, 2Pac, Oliver Tree.','pads'],
+['Anime Universe','Protagonis laki-laki; fantasy, reincarnation, magic, overpowered, romance. Naruto Shippuden sudah tamat.','charge'],
+['Digital Life','Redmi Note 12 (Snapdragon 685, RAM 6 GB), MIUI 14. Optimasi tanpa root, kustomisasi tampilan, dan animasi sistem.','toggles'],
+['Achievements','Juara 2 lomba menggambar, juara 3 battle JJ, dan bagian dari Mega Collab.','medals'],
+['Ideas & Experiments','Mini-game, website interaktif di GitHub Pages, eksperimen UI/UX, dan eksperimen Alight Motion.','ideas'],
+['The Future','Aplikasi Android, proyek yang lebih besar, dan kemampuan yang terus berkembang.','order'],
+['Final Archive','Arsip ini belum selesai. Masih ditulis.','secret']
 ];
 
-/* =========================================
-   GENERATE CHAPTERS
-========================================= */
+const G={
+intro(g){B('Enter the archive',()=>go('#c1'),g)},
+id(g){
+ [['Nama','Panca Arjuna Putra'],['Panggilan','Juuna'],['Lahir','Cirebon, 6 September 2010'],['Domisili','Kec. Mundu, Cirebon'],['Sekolah','SMK Negeri 2 Kota Cirebon'],['Kelas','X Busana 3']].forEach(([k,v])=>{
+  const b=h('button','fld',null,g);b.type='button';h('small','',k,b);const s=h('b','','Tap untuk membuka',b);
+  b.onclick=()=>{s.textContent=v;b.classList.add('on');pop(b)}})},
+person(g){
+ const T={Kreatif:'Suka membuat sesuatu dari ide sendiri.',Eksperimen:'Suka bereksperimen dan mencoba hal baru.',Penasaran:'Penasaran pada teknologi dan kustomisasi Android.',Pembelajar:'Suka mempelajari hal baru.'};
+ const r=h('div','row',null,g),o=h('p','out','Pilih satu sifat.',g);
+ Object.keys(T).forEach(k=>{const c=h('button','chip',k,r);c.type='button';c.onclick=()=>{$$('.chip',r).forEach(x=>x.classList.remove('on'));c.classList.add('on');o.textContent=T[k];pop(c)}})},
+school(g){
+ let f=0;const c=h('button','card',null,g);c.type='button';
+ const set=()=>{c.innerHTML=f?'<b>X Busana 3</b><span>SMK Negeri 2 Kota Cirebon · Jurusan Busana</span>':'<b>Kartu Pelajar</b><span>Tap untuk membalik</span>'};
+ set();c.onclick=()=>{f^=1;set();pop(c)}},
+memory(g){
+ const L=['Editing','Coding','Musik','Visual'];let o=[],lock=0,n=0;
+ const d=[...L,...L].sort(()=>Math.random()-.5),m=h('p','out','Langkah: 0'),gr=h('div','grid4',null,g);
+ d.forEach(v=>{const b=h('button','mc','?',gr);b.type='button';b.onclick=()=>{
+  if(lock||b.classList.contains('on'))return;b.textContent=v;b.classList.add('on');o.push(b);
+  if(o.length==2){m.textContent='Langkah: '+(++n);
+   if(o[0].textContent==o[1].textContent){o=[];if(!$$('.mc:not(.on)',gr).length)m.textContent+=' · Semua minat terhubung.'}
+   else{lock=1;setTimeout(()=>{o.forEach(x=>{x.textContent='?';x.classList.remove('on')});o=[];lock=0},700)}}}});
+ g.append(m)},
+shake(g){
+ const t=h('div','shk','SHAKE',g);h('p','out','Geser intensitas efek:',g);
+ const r=h('input',null,null,g);r.type='range';r.min=0;r.max=24;r.value=0;
+ setInterval(()=>{const v=+r.value;t.style.transform=`translate(${(Math.random()-.5)*v}px,${(Math.random()-.5)*v}px)`;t.style.textShadow=`${v/3}px 0 var(--acc)`},50)},
+quiz(g){
+ const Q=[['Bahasa untuk struktur halaman web?',['HTML','CSS','Git'],0],['Bahasa untuk mengatur tampilan?',['JavaScript','CSS','HTML'],1],['Tempat menyimpan kode proyek?',['GitHub','Alight','BandLab'],0]];
+ let i=0,s=0;const q=h('p','out',null,g),w=h('div','row',null,g);
+ const nx=()=>{w.innerHTML='';if(i>=Q.length){q.textContent=`Skor ${s}/${Q.length}`;B('Ulangi',()=>{i=s=0;nx()},w);return}
+  q.textContent=Q[i][0];Q[i][1].forEach((x,k)=>B(x,()=>{if(k==Q[i][2])s++;i++;nx()},w))};nx()},
+unlock(g){
+ let n=0;const l=h('ul','list');l.hidden=true;
+ const b=B('JUUMAO 0/5',()=>{n=Math.min(n+1,5);b.textContent=`JUUMAO ${n}/5`;if(n==5&&l.hidden){l.hidden=false;toast('Archive unlocked')}},g);
+ ['JUUMAO MOTION: konsep aplikasi editor video Android','JUUMAO: identitas proyek kreatif pribadi','Eksperimen website di GitHub Pages'].forEach(x=>h('li','',x,l));g.append(l)},
+palette(g){
+ const o=h('p','out','Pilih warna aksen arsip.'),r=h('div','row',null,g);
+ [['Charcoal','#1c1c1c'],['Off-white','#f2efe8'],['Burnt orange','#d9622b'],['Muted yellow','#d8b43a'],['Soft gray','#9a9893']].forEach(([n,c])=>{
+  const b=h('button','sw',null,r);b.type='button';b.style.background=c;b.setAttribute('aria-label',n);
+  b.onclick=()=>{document.documentElement.style.setProperty('--glob',c);o.textContent=n+' '+c;pop(b)}});g.append(o)},
+pads(g){
+ const w=h('div','pads',null,g);
+ [['KICK',90],['SNARE',220],['HAT',880],['BASS',55]].forEach(([n,f])=>{const b=h('button','btn',n,w);b.type='button';b.onpointerdown=()=>{pop(b);tone(f)}})},
+charge(g){
+ let p=0,iv;const m=h('div','meter',null,g),f=h('i','',null,m),o=h('p','out','Tahan tombol sampai penuh.',g),b=h('button','btn','Tahan untuk charge',g);b.type='button';
+ const st=()=>{clearInterval(iv);if(p>=100){p=0;o.textContent=''}iv=setInterval(()=>{p=Math.min(100,p+2);f.style.width=p+'%';if(p>=100){o.textContent='OVERPOWERED.';clearInterval(iv)}},30)};
+ const en=()=>{clearInterval(iv);if(p<100){p=0;f.style.width='0'}};
+ b.onpointerdown=st;['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,en))},
+toggles(g){
+ const o=h('p','out','Skor kelancaran (simulasi): 60'),m=h('div','meter',null,g),f=h('i','',null,m);f.style.width='60%';
+ const S=[['Skala animasi 0.5x',15],['Kurangi blur',10],['Batasi proses latar',10]],on=[0,0,0];
+ S.forEach(([n,v],i)=>{const l=h('label','tg',null,g),c=h('input',null,null,l);c.type='checkbox';h('span','',n,l);
+  c.onchange=()=>{on[i]=c.checked?v:0;const s=60+on.reduce((a,b)=>a+b,0);f.style.width=s+'%';o.textContent='Skor kelancaran (simulasi): '+s}});g.append(o)},
+medals(g){
+ [['Juara 2','Lomba menggambar'],['Juara 3','Battle JJ'],['Mega Collab','Ikut serta sebagai bagian dari kegiatan']].forEach(([a,b])=>{
+  const c=h('button','card',null,g);c.type='button';c.innerHTML=`<b>${a}</b><span>Tap untuk membuka</span>`;
+  c.onclick=()=>{c.querySelector('span').textContent=b;pop(c)}})},
+ideas(g){
+ const X=['Editing','Coding','Musik','Anime','Android','Desain'],Y=['mini-game','website interaktif','aplikasi','UI baru','motion'];
+ const o=h('p','out','Acak dua dunia menjadi satu ide.',g),r=a=>a[Math.floor(Math.random()*a.length)];
+ B('Acak ide',()=>{o.textContent=`${r(X)} × ${r(Y)}`},g)},
+order(g){
+ const S=['Belajar','Bangun','Rilis'];let k=0;const o=h('p','out','Tap urutan yang benar.'),w=h('div','row',null,g);
+ [...S].sort(()=>Math.random()-.5).forEach(x=>{const b=h('button','chip',x,w);b.type='button';b.onclick=()=>{
+  if(x==S[k]){b.classList.add('on');k++;o.textContent=k==3?'Selesai. Lalu ulangi dari awal.':'Benar, lanjut.'}else{k=0;$$('.chip',w).forEach(c=>c.classList.remove('on'));o.textContent='Urutan salah, mulai lagi.'}pop(b)}});g.append(o)},
+secret(g){
+ h('p','out','Ketik nama panggilannya untuk membuka penutup.',g);
+ const i=h('input',null,null,g);i.type='text';i.placeholder='...';i.autocomplete='off';
+ const r=h('div',null,null,g);
+ i.oninput=()=>{if(i.value.trim().toLowerCase()=='juuna'&&!r.children.length){h('div','sig','JUUNA',r);h('p','out','Arsip ini tidak pernah selesai, karena pemiliknya tidak berhenti berkarya.',r)}}}
+};
 
-const chapterContainer = $("#chapters");
-const menuLinks = $("#menuLinks");
+/* Render */
+const main=$('#archive'),nav=$('#nav');
+C.forEach(([t,x,gm],i)=>{
+ const s=h('section',`ch th${i%6} l${i%3}`,null,main);s.id='c'+i;
+ const hd=h('div','hd',null,s);h('small','','Chapter '+String(i).padStart(2,'0'),hd);
+ const hh=h('h2','',null,hd);t.split(' ').forEach(w=>{const o=h('span','w',null,hh);h('span','',w,o)});
+ h('p','',x,hd);G[gm](h('div','gm',null,s));
+ const a=h('a','',`${String(i).padStart(2,'0')}  ${t}`,nav);a.href='#c'+i;
+ a.onclick=e=>{e.preventDefault();nav.classList.remove('open');go('#c'+i)}});
 
-chapters.forEach((chapter, index) => {
-  const number = String(index + 2).padStart(2, "0");
-  const id = `chapter-${number}`;
-  const reverse = index % 2 ? "reverse" : "";
-
-  const section = document.createElement("section");
-  section.className = "chapter";
-  section.id = id;
-
-  section.innerHTML = `
-    <div class="chapter-header">
-      <span>CHAPTER ${number} / ${chapter.category}</span>
-      <span>JUUNA ARCHIVE — 2026</span>
-    </div>
-
-    <div class="chapter-layout ${reverse}">
-      <div class="chapter-copy">
-        <p class="eyebrow">${chapter.category}</p>
-
-        <h2 class="chapter-title">
-          ${chapter.title}<br>
-          <em>${chapter.accent}</em>
-        </h2>
-
-        <p class="chapter-description">${chapter.description}</p>
-      </div>
-
-      <div class="chapter-visual glass-card">
-        <span class="visual-number">FIG. ${number}</span>
-        <div class="visual-word">${chapter.visual}</div>
-        <span class="visual-caption">${chapter.caption}</span>
-      </div>
-    </div>
-
-    <div class="game-area" data-game="${chapter.game}">
-      <div class="game-heading">
-        <span>INTERACTIVE ${number}</span>
-        <span>${chapter.game.toUpperCase()} CHALLENGE</span>
-      </div>
-      <div class="game-content"></div>
-    </div>
-  `;
-
-  chapterContainer.appendChild(section);
-
-  const link = document.createElement("a");
-  link.href = `#${id}`;
-  link.textContent = `${number} — ${chapter.category}`;
-
-  menuLinks.appendChild(link);
-});
-
-/* =========================================
-   LENIS SMOOTH SCROLL
-========================================= */
-
-const lenis = new Lenis({
-  duration: 1.15,
-  smoothWheel: true,
-  wheelMultiplier: 0.9,
-  touchMultiplier: 1.15,
-  autoRaf: true
-});
-
-/* =========================================
-   NAVIGATION
-========================================= */
-
-const menuToggle = $("#menuToggle");
-const menuOverlay = $("#menuOverlay");
-
-function closeMenu() {
-  menuOverlay.classList.remove("open");
-  menuToggle.classList.remove("active");
-  document.body.classList.remove("menu-open");
+/* Motion & scroll */
+if(!RM&&window.gsap&&window.ScrollTrigger&&window.Lenis){
+ gsap.registerPlugin(ScrollTrigger);
+ lenis=new Lenis({lerp:.1});
+ lenis.on('scroll',ScrollTrigger.update);
+ gsap.ticker.add(t=>lenis.raf(t*1000));gsap.ticker.lagSmoothing(0);
+ const V=[{yPercent:110},{xPercent:-70,rotate:8},{scale:1.7,opacity:0},{yPercent:-110}];
+ $$('.ch').forEach((s,i)=>{
+  const st={trigger:s,start:'top 70%'};
+  gsap.from($$('.w>span',s),{...V[i%4],stagger:.12,duration:.9,ease:'power3.out',scrollTrigger:st});
+  gsap.from($('.hd p',s),{clipPath:'inset(0 100% 0 0)',duration:1.1,ease:'power2.inOut',scrollTrigger:{trigger:s,start:'top 60%'}});
+  gsap.from($('.gm',s),{[i%2?'x':'y']:i%2?80:60,opacity:0,duration:.8,ease:'power2.out',scrollTrigger:{trigger:s,start:'top 55%'}});
+  if(innerWidth>700)gsap.to($('h2',s),{yPercent:-12,ease:'none',scrollTrigger:{trigger:s,scrub:true}});
+ });
+}
+if(MA&&!RM&&'IntersectionObserver'in window){
+ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){[...e.target.children].forEach((c,k)=>{try{MA(c,{opacity:[0,1],scale:[.96,1]},{duration:.5,delay:k*.06})}catch(_){}});io.unobserve(e.target)}}),{threshold:.3});
+ $$('.gm').forEach(g=>io.observe(g));
 }
 
-menuToggle.addEventListener("click", () => {
-  const isOpen = menuOverlay.classList.toggle("open");
-
-  menuToggle.classList.toggle("active", isOpen);
-  document.body.classList.toggle("menu-open", isOpen);
-});
-
-$$('a[href^="#"]').forEach(link => {
-  link.addEventListener("click", event => {
-    const target = $(link.getAttribute("href"));
-
-    if (!target) return;
-
-    event.preventDefault();
-
-    closeMenu();
-
-    lenis.scrollTo(target, {
-      offset: -65,
-      duration: 1.2
-    });
-  });
-});
-
-/* =========================================
-   LOADER
-========================================= */
-
-function startLoader() {
-  const loader = $("#loader");
-  const bar = $("#loaderBar");
-  const percent = $("#loaderPercent");
-
-  const duration = prefersReducedMotion ? 50 : 850;
-  const start = performance.now();
-
-  function update(now) {
-    const progress = Math.min(
-      ((now - start) / duration) * 100,
-      100
-    );
-
-    const value = Math.floor(progress);
-
-    bar.style.width = `${value}%`;
-    percent.textContent = String(value).padStart(2, "0");
-
-    if (progress < 100) {
-      requestAnimationFrame(update);
-      return;
-    }
-
-    loader.style.transition = "opacity .65s ease";
-    loader.style.opacity = "0";
-
-    setTimeout(() => {
-      loader.remove();
-      startAnimations();
-    }, 680);
-  }
-
-  requestAnimationFrame(update);
+/* UI */
+const bar=$('#bar'),top=$('#top');
+addEventListener('scroll',()=>{const m=document.documentElement.scrollHeight-innerHeight;bar.style.transform=`scaleX(${m>0?scrollY/m:0})`;top.classList.toggle('show',scrollY>600)},{passive:true});
+top.onclick=()=>lenis?lenis.scrollTo(0):scrollTo({top:0,behavior:RM?'auto':'smooth'});
+$('#menu').onclick=e=>{const o=nav.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)};
+$('#snd').onclick=e=>{snd=!snd;e.currentTarget.textContent=snd?'Sound on':'Sound off'};
+if(matchMedia('(pointer:fine)').matches&&!RM){
+ const c=$('#cur');c.style.display='block';
+ addEventListener('mousemove',e=>{c.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;c.classList.toggle('big',!!e.target.closest('button,a,input'))});
 }
-
-/* =========================================
-   SPLIT WORDS
-   Preserves italic tags and line breaks.
-========================================= */
-
-function splitWords(element) {
-  const walker = document.createTreeWalker(
-    element,
-    NodeFilter.SHOW_TEXT
-  );
-
-  const nodes = [];
-
-  while (walker.nextNode()) {
-    nodes.push(walker.currentNode);
-  }
-
-  nodes.forEach(node => {
-    const text = node.textContent;
-    const fragment = document.createDocumentFragment();
-
-    const pieces = text.split(/(\s+)/);
-
-    pieces.forEach(piece => {
-      if (!piece) return;
-
-      if (/^\s+$/.test(piece)) {
-        fragment.appendChild(
-          document.createTextNode(piece)
-        );
-      } else {
-        const mask = document.createElement("span");
-        const inner = document.createElement("span");
-
-        mask.className = "word-mask";
-        inner.className = "word-inner";
-        inner.textContent = piece;
-
-        mask.appendChild(inner);
-        fragment.appendChild(mask);
-      }
-    });
-
-    node.parentNode.replaceChild(fragment, node);
-  });
-
-  return $$(".word-inner", element);
-}
-
-/* =========================================
-   GSAP WORD REVEAL
-========================================= */
-
-function setupWordAnimations() {
-  const headings = $$(
-    ".chapter-title, .word-heading, .final-section h2"
-  );
-
-  headings.forEach(title => {
-    const words = splitWords(title);
-
-    if (prefersReducedMotion) return;
-
-    gsap.fromTo(
-      words,
-      {
-        yPercent: 115,
-        rotate: 2,
-        opacity: 0
-      },
-      {
-        yPercent: 0,
-        rotate: 0,
-        opacity: 1,
-        stagger: 0.075,
-        duration: 0.85,
-        ease: "power4.out",
-        scrollTrigger: {
-          trigger: title,
-          start: "top 85%",
-          once: true
-        }
-      }
-    );
-  });
-}
-
-/* =========================================
-   MOTION CARD REVEAL
-========================================= */
-
-function setupMotion() {
-  const cards = $$(".glass-card, .chapter-visual");
-
-  cards.forEach(card => {
-    let revealed = false;
-
-    const reveal = () => {
-      if (revealed) return;
-      revealed = true;
-
-      if (prefersReducedMotion) {
-        card.style.opacity = "1";
-        return;
-      }
-
-      animate(
-        card,
-        {
-          opacity: [0, 1],
-          y: [32, 0],
-          scale: [.97, 1]
-        },
-        {
-          duration: .8,
-          easing: [0.22, 1, 0.36, 1]
-        }
-      );
-    };
-
-    card.style.opacity = "0";
-
-    if (!("IntersectionObserver" in window)) {
-      reveal();
-    } else {
-      const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            reveal();
-            observer.unobserve(card);
-          }
-        });
-      }, {
-        threshold: .12
-      });
-
-      observer.observe(card);
-    }
-
-    if (window.matchMedia("(hover:hover)").matches) {
-      card.addEventListener("mouseenter", () => {
-        if (revealed && !prefersReducedMotion) {
-          animate(card, { y: -6 }, { duration: .25 });
-        }
-      });
-
-      card.addEventListener("mouseleave", () => {
-        if (revealed && !prefersReducedMotion) {
-          animate(card, { y: 0 }, { duration: .35 });
-        }
-      });
-    }
-  });
-}
-
-/* =========================================
-   SCROLL PROGRESS
-========================================= */
-
-lenis.on("scroll", ({ scroll, limit }) => {
-  const percentage = limit > 0
-    ? (scroll / limit) * 100
-    : 0;
-
-  $("#progressBar").style.width = `${percentage}%`;
-});
-
-/* =========================================
-   START ANIMATIONS
-========================================= */
-
-function startAnimations() {
-  setupWordAnimations();
-  setupMotion();
-
-  if (!prefersReducedMotion) {
-    gsap.from(".hero-title > span", {
-      y: 100,
-      opacity: 0,
-      stagger: .15,
-      duration: 1.1,
-      ease: "power4.out"
-    });
-
-    gsap.from(".hero-top, .hero-bottom", {
-      opacity: 0,
-      y: 20,
-      duration: .8,
-      stagger: .15,
-      delay: .4
-    });
-  }
-
-  ScrollTrigger.refresh();
-}
-
-/* =========================================
-   GAME UTILITIES
-========================================= */
-
-function makeButton(label, callback) {
-  const button = document.createElement("button");
-
-  button.type = "button";
-  button.className = "game-btn";
-  button.textContent = label;
-
-  button.addEventListener("click", callback);
-
-  return button;
-}
-
-function setupGame(root, index) {
-  const type = root.dataset.game;
-  const content = $(".game-content", root);
-
-  const chapter = chapters.find(item => item.game === type);
-
-  const prompt = document.createElement("p");
-  prompt.className = "game-prompt";
-  prompt.textContent = index === 0
-    ? "Pilih sisi yang paling menggambarkan diri lu."
-    : chapter.prompt;
-
-  const actions = document.createElement("div");
-  actions.className = "game-actions";
-
-  const result = document.createElement("div");
-  result.className = "game-result";
-  result.setAttribute("aria-live", "polite");
-
-  content.append(prompt, actions, result);
-
-  const say = message => {
-    result.textContent = message;
-  };
-
-  const addButton = (label, callback) => {
-    actions.appendChild(makeButton(label, callback));
-  };
-
-  const addInput = placeholder => {
-    const input = document.createElement("input");
-    input.className = "game-input";
-    input.placeholder = placeholder;
-    input.autocomplete = "off";
-
-    content.insertBefore(input, actions);
-    return input;
-  };
-
-  /* =====================================
-     01 — REFLEX TAP
-  ===================================== */
-
-  if (type === "tap") {
-    let score = 0;
-    let remaining = 10;
-    let running = false;
-    let timer = null;
-
-    const clock = document.createElement("p");
-    clock.className = "game-status";
-    clock.textContent = "TIME: 10 | SCORE: 0";
-
-    const target = document.createElement("button");
-    target.type = "button";
-    target.className = "game-target";
-    target.style.display = "none";
-    target.setAttribute("aria-label", "Tap target");
-
-    content.insertBefore(clock, actions);
-    content.insertBefore(target, actions);
-
-    target.addEventListener("click", () => {
-      if (!running) return;
-
-      score++;
-      clock.textContent = `TIME: ${remaining} | SCORE: ${score}`;
-    });
-
-    addButton("START CHALLENGE", () => {
-      clearInterval(timer);
-
-      score = 0;
-      remaining = 10;
-      running = true;
-
-      target.style.display = "block";
-      clock.textContent = "TIME: 10 | SCORE: 0";
-      say("Mulai!");
-
-      timer = setInterval(() => {
-        remaining--;
-
-        clock.textContent =
-          `TIME: ${remaining} | SCORE: ${score}`;
-
-        if (remaining <= 0) {
-          clearInterval(timer);
-          running = false;
-          target.style.display = "none";
-          say(`Selesai. Total klik: ${score}`);
-        }
-      }, 1000);
-    });
-  }
-
-  /* =====================================
-     02 — QUIZ
-  ===================================== */
-
-  if (type === "quiz") {
-    const choices = [
-      "Tata Boga",
-      "Busana",
-      "Teknik Mesin",
-      "Akuntansi"
-    ];
-
-    choices.forEach(choice => {
-      addButton(choice, () => {
-        say(choice === "Busana"
-          ? "BENAR — X Busana 3."
-          : "Belum tepat. Coba lagi.");
-      });
-    });
-  }
-
-  /* =====================================
-     03 — SLIDER EXPERIMENT
-  ===================================== */
-
-  if (type === "slider") {
-    const slider = document.createElement("input");
-    slider.type = "range";
-    slider.min = "0";
-    slider.max = "100";
-    slider.value = "50";
-    slider.className = "game-slider";
-
-    const value = document.createElement("p");
-    value.className = "game-status";
-    value.textContent = "INTENSITY: 50%";
-
-    content.insertBefore(value, actions);
-    content.insertBefore(slider, actions);
-
-    slider.addEven
+let buf='';
+addEventListener('keydown',e=>{buf=(buf+e.key.toLowerCase()).slice(-5);if(buf=='juuna'){document.body.classList.toggle('inv');toast('Easter egg: arsip rahasia terbuka')}});
